@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Task Manager</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0f1117;
+      --bg2: #161b27;
+      --bg3: #1e2536;
+      --border: #2a3350;
+      --accent: #6366f1;
+      --accent2: #818cf8;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --blue: #3b82f6;
+      --text: #e2e8f0;
+      --text2: #94a3b8;
+      --text3: #64748b;
+      --radius: 12px;
+      --shadow: 0 4px 24px rgba(0,0,0,0.4);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Space Grotesk', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* NAV */
+    nav {
+      background: var(--bg2);
+      border-bottom: 1px solid var(--border);
+      padding: 0 32px;
+      height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .nav-brand {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--accent2);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .nav-brand span { color: var(--text); font-weight: 400; }
+    .nav-links { display: flex; gap: 4px; }
+    .nav-links a {
+      text-decoration: none;
+      color: var(--text2);
+      padding: 6px 14px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 500;
+      transition: all .2s;
+    }
+    .nav-links a:hover, .nav-links a.active {
+      background: var(--bg3);
+      color: var(--accent2);
+    }
+
+    /* PAGES */
+    .page { display: none; max-width: 1100px; margin: 0 auto; padding: 40px 24px; }
+    .page.active { display: block; }
+
+    /* STATS */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 16px;
+      margin-bottom: 32px;
+    }
+    .stat-card {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .stat-card .label { font-size: 12px; color: var(--text3); text-transform: uppercase; letter-spacing: .08em; }
+    .stat-card .value { font-size: 36px; font-weight: 700; font-family: 'JetBrains Mono', monospace; }
+    .stat-card.total .value { color: var(--accent2); }
+    .stat-card.todo .value { color: var(--text2); }
+    .stat-card.progress .value { color: var(--amber); }
+    .stat-card.done .value { color: var(--green); }
+
+    /* TOOLBAR */
+    .toolbar {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+    }
+    .toolbar input, .toolbar select {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 14px;
+      outline: none;
+      transition: border-color .2s;
+    }
+    .toolbar input { flex: 1; min-width: 200px; }
+    .toolbar input:focus, .toolbar select:focus { border-color: var(--accent); }
+    .toolbar select option { background: var(--bg2); }
+
+    /* BUTTON */
+    .btn {
+      padding: 10px 20px;
+      border-radius: 8px;
+      border: none;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all .2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: var(--accent2); transform: translateY(-1px); box-shadow: 0 4px 16px rgba(99,102,241,.4); }
+    .btn-ghost { background: transparent; color: var(--text2); border: 1px solid var(--border); }
+    .btn-ghost:hover { border-color: var(--accent); color: var(--accent2); }
+    .btn-danger { background: transparent; color: var(--red); border: 1px solid var(--border); }
+    .btn-danger:hover { background: rgba(239,68,68,.1); border-color: var(--red); }
+    .btn-sm { padding: 6px 12px; font-size: 12px; }
+
+    /* TASKS */
+    .tasks-list { display: flex; flex-direction: column; gap: 12px; }
+    .task-card {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      display: flex;
+      gap: 16px;
+      align-items: flex-start;
+      transition: border-color .2s, transform .15s;
+    }
+    .task-card:hover { border-color: var(--accent); transform: translateX(2px); }
+    .task-card.done-card { opacity: .6; }
+    .task-body { flex: 1; }
+    .task-title {
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .task-title.done-text { text-decoration: line-through; color: var(--text3); }
+    .task-desc { font-size: 13px; color: var(--text2); margin-bottom: 10px; line-height: 1.5; }
+    .task-meta { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .task-actions { display: flex; gap: 8px; align-items: center; }
+
+    /* BADGES */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+    }
+    .badge-todo { background: rgba(100,116,139,.2); color: var(--text2); }
+    .badge-progress { background: rgba(245,158,11,.15); color: var(--amber); }
+    .badge-done { background: rgba(34,197,94,.15); color: var(--green); }
+    .badge-high { background: rgba(239,68,68,.15); color: var(--red); }
+    .badge-medium { background: rgba(245,158,11,.15); color: var(--amber); }
+    .badge-low { background: rgba(34,197,94,.15); color: var(--green); }
+    .badge-time { background: transparent; color: var(--text3); font-size: 11px; font-weight: 400; }
+
+    /* CHECKBOX */
+    .check-wrap { padding-top: 3px; }
+    .task-check {
+      width: 20px; height: 20px;
+      border: 2px solid var(--border);
+      border-radius: 6px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all .2s;
+      flex-shrink: 0;
+    }
+    .task-check:hover { border-color: var(--accent); }
+    .task-check.checked { background: var(--green); border-color: var(--green); }
+    .task-check.checked::after { content: '✓'; color: #fff; font-size: 12px; font-weight: 700; }
+
+    /* MODAL */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,.7);
+      z-index: 200;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 32px;
+      width: 100%;
+      max-width: 500px;
+      box-shadow: var(--shadow);
+    }
+    .modal h2 { font-size: 20px; margin-bottom: 24px; color: var(--accent2); }
+    .form-group { margin-bottom: 18px; }
+    .form-group label { display: block; font-size: 13px; color: var(--text2); margin-bottom: 8px; font-weight: 500; }
+    .form-group input,
+    .form-group textarea,
+    .form-group select {
+      width: 100%;
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 14px;
+      outline: none;
+      transition: border-color .2s;
+    }
+    .form-group textarea { resize: vertical; min-height: 90px; }
+    .form-group input:focus,
+    .form-group textarea:focus,
+    .form-group select:focus { border-color: var(--accent); }
+    .form-group select option { background: var(--bg2); }
+    .modal-footer { display: flex; gap: 12px; justify-content: flex-end; margin-top: 24px; }
+
+    /* ABOUT PAGE */
+    .about-hero {
+      background: linear-gradient(135deg, var(--bg2) 0%, var(--bg3) 100%);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 48px;
+      text-align: center;
+      margin-bottom: 32px;
+    }
+    .about-avatar {
+      width: 90px; height: 90px;
+      background: linear-gradient(135deg, var(--accent), #8b5cf6);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 36px;
+      margin: 0 auto 24px;
+    }
+    .about-name { font-size: 28px; font-weight: 700; margin-bottom: 8px; }
+    .about-id { font-family: 'JetBrains Mono', monospace; color: var(--accent2); font-size: 15px; margin-bottom: 4px; }
+    .about-class { color: var(--text2); font-size: 15px; }
+    .about-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+    }
+    .about-card {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+    }
+    .about-card h3 { font-size: 13px; color: var(--text3); text-transform: uppercase; letter-spacing: .08em; margin-bottom: 12px; }
+    .about-card p { font-size: 15px; color: var(--text); line-height: 1.6; }
+    .health-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(34,197,94,.15);
+      color: var(--green);
+      padding: 8px 16px;
+      border-radius: 20px;
+      font-size: 14px;
+      font-weight: 600;
+      border: 1px solid rgba(34,197,94,.3);
+      margin-top: 12px;
+    }
+    .dot { width: 8px; height: 8px; background: var(--green); border-radius: 50%; animation: pulse 2s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+    /* EMPTY STATE */
+    .empty {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--text3);
+    }
+    .empty-icon { font-size: 48px; margin-bottom: 16px; }
+    .empty p { font-size: 16px; }
+
+    /* TOAST */
+    #toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 14px 20px;
+      border-radius: 10px;
+      font-size: 14px;
+      z-index: 999;
+      transform: translateY(100px);
+      opacity: 0;
+      transition: all .3s;
+      box-shadow: var(--shadow);
+    }
+    #toast.show { transform: translateY(0); opacity: 1; }
+    #toast.success { border-color: var(--green); }
+    #toast.error { border-color: var(--red); }
+
+    h1.page-title { font-size: 28px; font-weight: 700; margin-bottom: 8px; }
+    p.page-sub { color: var(--text2); font-size: 15px; margin-bottom: 32px; }
+  </style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-brand">📋 <span>Task</span>Manager</div>
+  <div class="nav-links">
+    <a href="#" class="active" onclick="showPage('tasks', this)">Tasks</a>
+    <a href="#" onclick="showPage('about', this)">About</a>
+  </div>
+</nav>
+
+<!-- TASKS PAGE -->
+<div id="page-tasks" class="page active">
+  <h1 class="page-title">Quản lý công việc</h1>
+  <p class="page-sub">Theo dõi và hoàn thành các nhiệm vụ của bạn</p>
+
+  <div class="stats-grid">
+    <div class="stat-card total"><div class="label">Tổng cộng</div><div class="value" id="stat-total">0</div></div>
+    <div class="stat-card todo"><div class="label">Chờ làm</div><div class="value" id="stat-todo">0</div></div>
+    <div class="stat-card progress"><div class="label">Đang làm</div><div class="value" id="stat-progress">0</div></div>
+    <div class="stat-card done"><div class="label">Hoàn thành</div><div class="value" id="stat-done">0</div></div>
+  </div>
+
+  <div class="toolbar">
+    <input type="text" id="search-input" placeholder="🔍  Tìm kiếm task..." oninput="filterTasks()" />
+    <select id="filter-status" onchange="loadTasks()">
+      <option value="">Tất cả trạng thái</option>
+      <option value="todo">Chờ làm</option>
+      <option value="in-progress">Đang làm</option>
+      <option value="done">Hoàn thành</option>
+    </select>
+    <select id="filter-priority" onchange="loadTasks()">
+      <option value="">Tất cả ưu tiên</option>
+      <option value="high">Cao</option>
+      <option value="medium">Trung bình</option>
+      <option value="low">Thấp</option>
+    </select>
+    <button class="btn btn-primary" onclick="openModal()">+ Thêm task</button>
+  </div>
+
+  <div class="tasks-list" id="tasks-list">
+    <div class="empty"><div class="empty-icon">📭</div><p>Đang tải...</p></div>
+  </div>
+</div>
+
+<!-- ABOUT PAGE -->
+<div id="page-about" class="page">
+  <div class="about-hero">
+    <div class="about-avatar">🎓</div>
+    <div class="about-name" id="about-name">Nguyễn Văn A</div>
+    <div class="about-id" id="about-id">MSSV: 2021XXXXX</div>
+    <div class="about-class" id="about-class">Lớp: CNTT01-K2021</div>
+  </div>
+  <div class="about-grid">
+    <div class="about-card">
+      <h3>Ứng dụng</h3>
+      <p>Student Task Manager — Ứng dụng quản lý công việc dành cho sinh viên với giao diện hiện đại và dễ sử dụng.</p>
+    </div>
+    <div class="about-card">
+      <h3>Công nghệ</h3>
+      <p>Backend: Node.js + Express<br>Frontend: HTML/CSS/JS<br>Database: PostgreSQL<br>Deploy: Docker</p>
+    </div>
+    <div class="about-card">
+      <h3>Tính năng</h3>
+      <p>Thêm/sửa/xóa task, lọc theo trạng thái & ưu tiên, thống kê tổng quan, đánh dấu hoàn thành.</p>
+    </div>
+    <div class="about-card">
+      <h3>Health Check</h3>
+      <p>API endpoint: <code style="color:var(--accent2)">/health</code></p>
+      <div class="health-badge" id="health-indicator">
+        <span class="dot"></span> Checking...
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ADD/EDIT MODAL -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <h2 id="modal-title">➕ Thêm task mới</h2>
+    <input type="hidden" id="task-id" />
+    <div class="form-group">
+      <label>Tiêu đề *</label>
+      <input type="text" id="task-title" placeholder="Nhập tiêu đề task..." />
+    </div>
+    <div class="form-group">
+      <label>Mô tả</label>
+      <textarea id="task-desc" placeholder="Mô tả chi tiết công việc..."></textarea>
+    </div>
+    <div class="form-group">
+      <label>Ưu tiên</label>
+      <select id="task-priority">
+        <option value="low">🟢 Thấp</option>
+        <option value="medium" selected>🟡 Trung bình</option>
+        <option value="high">🔴 Cao</option>
+      </select>
+    </div>
+    <div class="form-group" id="status-group" style="display:none">
+      <label>Trạng thái</label>
+      <select id="task-status">
+        <option value="todo">Chờ làm</option>
+        <option value="in-progress">Đang làm</option>
+        <option value="done">Hoàn thành</option>
+      </select>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal()">Hủy</button>
+      <button class="btn btn-primary" onclick="saveTask()">💾 Lưu</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+  const API = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+    ? 'http://localhost:5000'
+    : `${window.location.protocol}//${window.location.hostname}:5000`;
+
+  let allTasks = [];
+
+  // ── Navigation ──────────────────────────────────────────
+  function showPage(name, el) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-links a').forEach(a => a.classList.remove('active'));
+    document.getElementById('page-' + name).classList.add('active');
+    el.classList.add('active');
+    if (name === 'about') loadAbout();
+  }
+
+  // ── Tasks ────────────────────────────────────────────────
+  async function loadTasks() {
+    const status = document.getElementById('filter-status').value;
+    const priority = document.getElementById('filter-priority').value;
+    let url = `${API}/api/tasks?`;
+    if (status) url += `status=${status}&`;
+    if (priority) url += `priority=${priority}`;
+
+    try {
+      const res = await fetch(url);
+      const json = await res.json();
+      allTasks = json.data || [];
+      renderTasks(allTasks);
+    } catch (e) {
+      showToast('❌ Không thể kết nối backend', 'error');
+      document.getElementById('tasks-list').innerHTML =
+        '<div class="empty"><div class="empty-icon">⚠️</div><p>Không thể kết nối tới server</p></div>';
+    }
+    loadStats();
+  }
+
+  async function loadStats() {
+    try {
+      const res = await fetch(`${API}/api/stats`);
+      const json = await res.json();
+      const d = json.data;
+      document.getElementById('stat-total').textContent = d.total;
+      document.getElementById('stat-todo').textContent = d.todo;
+      document.getElementById('stat-progress').textContent = d.in_progress;
+      document.getElementById('stat-done').textContent = d.done;
+    } catch (e) {}
+  }
+
+  function filterTasks() {
+    const q = document.getElementById('search-input').value.toLowerCase();
+    const filtered = allTasks.filter(t =>
+      t.title.toLowerCase().includes(q) || (t.description || '').toLowerCase().includes(q)
+    );
+    renderTasks(filtered);
+  }
+
+  function renderTasks(tasks) {
+    const el = document.getElementById('tasks-list');
+    if (!tasks.length) {
+      el.innerHTML = '<div class="empty"><div class="empty-icon">🗂️</div><p>Không có task nào</p></div>';
+      return;
+    }
+    el.innerHTML = tasks.map(t => {
+      const statusClass = { 'todo': 'badge-todo', 'in-progress': 'badge-progress', 'done': 'badge-done' }[t.status] || 'badge-todo';
+      const statusLabel = { 'todo': 'Chờ làm', 'in-progress': 'Đang làm', 'done': 'Hoàn thành' }[t.status] || t.status;
+      const prioClass = { 'high': 'badge-high', 'medium': 'badge-medium', 'low': 'badge-low' }[t.priority] || 'badge-medium';
+      const prioLabel = { 'high': '🔴 Cao', 'medium': '🟡 TB', 'low': '🟢 Thấp' }[t.priority] || t.priority;
+      const date = new Date(t.created_at).toLocaleDateString('vi-VN');
+      const isDone = t.status === 'done';
+      return `
+        <div class="task-card ${isDone ? 'done-card' : ''}">
+          <div class="check-wrap">
+            <div class="task-check ${isDone ? 'checked' : ''}" onclick="toggleDone(${t.id}, '${t.status}')"></div>
+          </div>
+          <div class="task-body">
+            <div class="task-title ${isDone ? 'done-text' : ''}">${escHtml(t.title)}</div>
+            ${t.description ? `<div class="task-desc">${escHtml(t.description)}</div>` : ''}
+            <div class="task-meta">
+              <span class="badge ${statusClass}">${statusLabel}</span>
+              <span class="badge ${prioClass}">${prioLabel}</span>
+              <span class="badge badge-time">${date}</span>
+            </div>
+          </div>
+          <div class="task-actions">
+            <button class="btn btn-ghost btn-sm" onclick="editTask(${t.id})">✏️</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteTask(${t.id})">🗑️</button>
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  async function toggleDone(id, currentStatus) {
+    const newStatus = currentStatus === 'done' ? 'todo' : 'done';
+    try {
+      await fetch(`${API}/api/tasks/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: newStatus })
+      });
+      showToast(newStatus === 'done' ? '✅ Hoàn thành!' : '↩️ Đã bỏ hoàn thành');
+      loadTasks();
+    } catch (e) { showToast('❌ Lỗi cập nhật', 'error'); }
+  }
+
+  async function deleteTask(id) {
+    if (!confirm('Xóa task này?')) return;
+    try {
+      await fetch(`${API}/api/tasks/${id}`, { method: 'DELETE' });
+      showToast('🗑️ Đã xóa task');
+      loadTasks();
+    } catch (e) { showToast('❌ Lỗi xóa', 'error'); }
+  }
+
+  async function editTask(id) {
+    try {
+      const res = await fetch(`${API}/api/tasks/${id}`);
+      const json = await res.json();
+      const t = json.data;
+      document.getElementById('task-id').value = t.id;
+      document.getElementById('task-title').value = t.title;
+      document.getElementById('task-desc').value = t.description || '';
+      document.getElementById('task-priority').value = t.priority;
+      document.getElementById('task-status').value = t.status;
+      document.getElementById('status-group').style.display = 'block';
+      document.getElementById('modal-title').textContent = '✏️ Chỉnh sửa task';
+      document.getElementById('modal').classList.add('open');
+    } catch (e) { showToast('❌ Không thể tải task', 'error'); }
+  }
+
+  async function saveTask() {
+    const id = document.getElementById('task-id').value;
+    const title = document.getElementById('task-title').value.trim();
+    if (!title) { showToast('⚠️ Vui lòng nhập tiêu đề', 'error'); return; }
+
+    const data = {
+      title,
+      description: document.getElementById('task-desc').value.trim(),
+      priority: document.getElementById('task-priority').value,
+      status: document.getElementById('task-status').value,
+    };
+
+    try {
+      if (id) {
+        await fetch(`${API}/api/tasks/${id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data)
+        });
+        showToast('✅ Đã cập nhật task');
+      } else {
+        await fetch(`${API}/api/tasks`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data)
+        });
+        showToast('✅ Đã thêm task mới');
+      }
+      closeModal();
+      loadTasks();
+    } catch (e) { showToast('❌ Lỗi lưu task', 'error'); }
+  }
+
+  // ── Modal ─────────────────────────────────────────────────
+  function openModal() {
+    document.getElementById('task-id').value = '';
+    document.getElementById('task-title').value = '';
+    document.getElementById('task-desc').value = '';
+    document.getElementById('task-priority').value = 'medium';
+    document.getElementById('task-status').value = 'todo';
+    document.getElementById('status-group').style.display = 'none';
+    document.getElementById('modal-title').textContent = '➕ Thêm task mới';
+    document.getElementById('modal').classList.add('open');
+  }
+
+  function closeModal() {
+    document.getElementById('modal').classList.remove('open');
+  }
+
+  // Click outside to close
+  document.getElementById('modal').addEventListener('click', e => {
+    if (e.target === document.getElementById('modal')) closeModal();
+  });
+
+  // ── About / Health ────────────────────────────────────────
+  async function loadAbout() {
+    try {
+      const [aboutRes, healthRes] = await Promise.all([
+        fetch(`${API}/about`),
+        fetch(`${API}/health`)
+      ]);
+      const about = await aboutRes.json();
+      const health = await healthRes.json();
+
+      if (about.student) {
+        document.getElementById('about-name').textContent = about.student.name;
+        document.getElementById('about-id').textContent = `MSSV: ${about.student.id}`;
+        document.getElementById('about-class').textContent = `Lớp: ${about.student.class}`;
+      }
+
+      const badge = document.getElementById('health-indicator');
+      badge.innerHTML = `<span class="dot"></span> ${health.status} — ${new Date(health.timestamp).toLocaleTimeString('vi-VN')}`;
+    } catch (e) {
+      document.getElementById('health-indicator').innerHTML = '⚠️ Offline';
+      document.getElementById('health-indicator').style.background = 'rgba(239,68,68,.1)';
+      document.getElementById('health-indicator').style.color = 'var(--red)';
+    }
+  }
+
+  // ── Utilities ─────────────────────────────────────────────
+  function showToast(msg, type = 'success') {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = `show ${type}`;
+    setTimeout(() => { t.className = ''; }, 3000);
+  }
+
+  function escHtml(str) {
+    return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  // ── Init ──────────────────────────────────────────────────
+  loadTasks();
+</script>
+</body>
+</html>
